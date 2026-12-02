@@ -1,0 +1,32 @@
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
+import { User } from '../users/user.entity.js';
+
+@Entity()
+export class Auction {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column({ length: 120 })
+  title: string;
+
+  @Column({ length: 2000 })
+  description: string;
+
+  @Column('integer')
+  startingPriceInCents: number;
+
+  @Column()
+  endsAt: Date;
+
+  @CreateDateColumn()
+  createdAt: Date;
+
+  @ManyToOne(() => User, { nullable: false })
+  seller: User;
+}
