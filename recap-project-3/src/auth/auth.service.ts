@@ -31,8 +31,9 @@ export class AuthService {
 
   async login(dto: LoginDto): Promise<{ accessToken: string }> {
     const user = await this.usersService.findByUsername(dto.username);
-    if (!user) throw new UnauthorizedException('Invalid username or password');
-
+    if (!user || !(await argon2.verify(user.passwordHash, dto.password))) {
+      throw new UnauthorizedException('Invalid username or password');
+    }
     const accessToken = await this.jwtService.signAsync({
       sub: user.id,
       username: user.username,
