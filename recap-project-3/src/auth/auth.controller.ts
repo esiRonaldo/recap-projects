@@ -1,10 +1,13 @@
 import { Body, Controller, Post } from '@nestjs/common';
 import { RegisterDto } from './dto/register.dto.js';
+import { AuthService } from './auth.service.js';
 // without service DTO error is 400
 @Controller('auth')
 export class AuthController {
+  constructor(private readonly authService: AuthService) {}
+
   @Post('register')
   register(@Body() dto: RegisterDto) {
-    return dto;
+    return this.authService.register(dto);
   }
 }

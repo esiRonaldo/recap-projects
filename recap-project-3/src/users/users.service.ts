@@ -7,15 +7,15 @@ import { InjectRepository } from '@nestjs/typeorm';
 export class UsersService {
   constructor(
     @InjectRepository(User)
-    private readonly users: Repository<User>,
+    private readonly usersRepository: Repository<User>,
   ) {}
 
   findByUsername(username: string): Promise<User | null> {
-    return this.users.findOneBy({ username });
+    return this.usersRepository.findOneBy({ username });
   }
 
   create(username: string, passwordHash: string): Promise<User> {
-    const user = this.users.create({ username, passwordHash });
-    return this.users.save(user);
+    const user = this.usersRepository.create({ username, passwordHash });
+    return this.usersRepository.save(user);
   }
 }
