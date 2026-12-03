@@ -43,33 +43,14 @@ export class AuctionsService {
       where: { id: saved.id },
       relations: { seller: true },
     });
-    return {
-      id: withSeller.id,
-      title: withSeller.title,
-      description: withSeller.description,
-      startingPriceInCents: withSeller.startingPriceInCents,
-      endsAt: withSeller.endsAt,
-      createdAt: withSeller.createdAt,
-      seller: {
-        id: withSeller.seller.id,
-        username: withSeller.seller.username,
-      },
-    };
+    return this.toAuctionResponse(withSeller);
   }
-  //TODO: later make a function for DTO
+
   async findAll(): Promise<AuctionResponseDto[]> {
     const auctions = await this.auctionsRepository.find({
       relations: { seller: true },
     });
-    return auctions.map((auction) => ({
-      id: auction.id,
-      title: auction.title,
-      description: auction.description,
-      startingPriceInCents: auction.startingPriceInCents,
-      endsAt: auction.endsAt,
-      createdAt: auction.createdAt,
-      seller: { id: auction.seller.id, username: auction.seller.username },
-    }));
+    return auctions.map((auction) => this.toAuctionResponse(auction));
   }
 
   async findOne(id: string): Promise<AuctionResponseDto> {
@@ -79,15 +60,7 @@ export class AuctionsService {
     });
     if (!auction) throw new NotFoundException('Auction not found');
 
-    return {
-      id: auction.id,
-      title: auction.title,
-      description: auction.description,
-      startingPriceInCents: auction.startingPriceInCents,
-      endsAt: auction.endsAt,
-      createdAt: auction.createdAt,
-      seller: { id: auction.seller.id, username: auction.seller.username },
-    };
+    return this.toAuctionResponse(auction);
   }
 
   async placeBid(
@@ -147,6 +120,20 @@ export class AuctionsService {
         id: withBidder.bidder.id,
         username: withBidder.bidder.username,
       },
+    };
+  }
+
+  private toAuctionResponse(auction: Auction): AuctionResponseDto {
+    return {
+      id: auction.id,
+      title: auction.title,
+      description: auction.description,
+      startingPriceInCents: auction.startingPriceInCents,
+      currentPriceInCents: auction.currentPriceInCents,
+      bidCount: auction.bidCount,
+      endsAt: auction.endsAt,
+      createdAt: auction.createdAt,
+      seller: { id: auction.seller.id, username: auction.seller.username },
     };
   }
 }

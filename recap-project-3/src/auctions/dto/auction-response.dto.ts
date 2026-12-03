@@ -5,6 +5,8 @@ export class AuctionResponseDto {
   title: string;
   description: string;
   startingPriceInCents: number;
+  currentPriceInCents: number;
+  bidCount: number;
   endsAt: Date;
   createdAt: Date;
   seller: UserResponseDto;
