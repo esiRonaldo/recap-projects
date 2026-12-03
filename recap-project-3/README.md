@@ -57,10 +57,16 @@ Every route needs a token unless it is marked "no". Send it as `Authorization: B
 | GET    | `/auctions/:id`      | no    | –                                                                                         |
 | POST   | `/auctions/:id/bids` | yes   | `{ "amountInCents": 5000 }`                                                               |
 | GET    | `/auctions/:id/bids` | no    | –                                                                                         |
+| PATCH  | `/auctions/:id`      | yes   | `{ "title": "Game Boy (boxed)" }`                                                         |
+| DELETE | `/auctions/:id`      | yes   | –                                                                                         |
 
 `endsAt` is optional and must be a date in the future. Without it, the auction ends three days after it was created.
 
 The first bid must reach the starting price, and every further bid must be higher than the highest bid so far. A bid below that minimum or on an ended auction answers 409, a bid on your own auction 403, and a bid on an unknown auction 404. `GET /auctions/:id/bids` lists the bids with the highest first.
+
+`GET /auctions` lists open auctions, the one that ends soonest first. `?status=closed` lists ended auctions, the one that ended latest first, and `?maxPriceInCents=5000` keeps only auctions whose current price is at most 5000 cents. Both parameters combine. Every auction shows `status`: `"open"` before `endsAt`, `"closed"` from then on.
+
+Only the seller can change or withdraw an auction, and only before the first bid. `PATCH /auctions/:id` accepts `title`, `description` or both; any other field answers 400. `DELETE /auctions/:id` answers 204. Anyone but the seller gets 403, an auction with bids 409, and an unknown auction 404.
 
 ## Design decisions
 
@@ -72,7 +78,11 @@ The first bid must reach the starting price, and every further bid must be highe
 - **Prices are whole cents.** `4999` instead of `49.99`, because floating point numbers cannot store most decimal fractions exactly (`0.1 + 0.2 !== 0.3`).
 - **The seller comes from the token, never from the body.** A client cannot list an item in someone else's name, and a `seller` field in the body answers 400.
 - **Bad IDs fail early.** An ID that is not a UUID answers 400 before the database is queried. A valid but unknown ID answers 404.
-- **The auction stores its current price.** `currentPriceInCents` and `bidCount` are columns of the auction. Every bid updates them in the same transaction that saves the bid, so both writes succeed or neither does. Reading an auction needs no join over its bids, and a price filter can be a plain `WHERE`.
+- **The auction stores its current price.** `currentPriceInCents` and `bidCount` are columns of the auction, and every bid updates them in the same transaction that saves the bid, so both writes succeed or neither does. The price filter is then a plain `LessThanOrEqual()`. Computing the price from the bids instead would need a join, `GROUP BY` and `COALESCE(MAX(bid.amountInCents), auction.startingPriceInCents)` in `HAVING` on every list request. The cost: the two columns must only change together with a bid.
+- **Status is computed, not stored.** `status` compares `endsAt` with the current time on every response, and the list filter applies the same rule in SQL. A stored status would need a scheduled job to switch it when an auction ends.
+- **Ownership is checked in the service.** The service loads the auction first and then compares its seller with the user from the token. A guard runs before the auction is loaded, so it could not tell an unknown auction (404) from someone else's (403). One private method, `findEditable`, holds the checks for both `PATCH` and `DELETE`.
+- **Edits load, merge and save.** `repository.update()` fails when there is nothing to update, so an empty body `{}` would answer 500. Loading the auction, merging the changes and saving it answers 200.
+- **`null` is not a missing field.** `@IsOptional()` lets `null` through, and `"title": null` would reach a `NOT NULL` column and answer 500. The update DTO validates every field that is not `undefined`, so `null` answers 400.
 - **Rules are checked in a fixed order.** Unknown auction (404), own auction (403), ended auction (409), amount too low (409). Not being allowed to bid wins over a wrong amount.
 - **Bids live in the auctions module.** Their routes are nested under `/auctions/:id/bids` and every rule needs the auction, so one module keeps them together without a circular import.
 
@@ -84,3 +94,6 @@ The first bid must reach the starting price, and every further bid must be highe
 - **No token revocation:** a token stays valid until it expires after one hour. There is no logout or refresh token.
 - **Text lengths:** SQLite does not enforce `varchar` lengths, so the DTO validation is the only check for the 120 and 2000 character limits.
 - **Two bids at the same moment:** the service reads the current price and then updates it. Two equal bids that arrive at exactly the same moment are not guaranteed to be handled correctly; one atomic `UPDATE … WHERE` would close that gap.
+- **No pagination:** `GET /auctions` returns every matching auction in one response.
+- **Ended auctions without bids:** a seller can still edit or withdraw an auction after it ended, as long as nobody has bid on it.
+- **Hard delete:** withdrawing removes the row, so there is no history of withdrawn auctions.

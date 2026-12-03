@@ -5,13 +5,20 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import {
+  FindOptionsWhere,
+  LessThanOrEqual,
+  MoreThan,
+  Repository,
+} from 'typeorm';
 import { Auction } from './auction.entity.js';
 import { CreateAuctionDto } from './dto/create-auction.dto.js';
 import { AuctionResponseDto } from './dto/auction-response.dto.js';
 import { Bid } from './bid.entity.js';
 import { BidResponseDto } from './dto/bid-response.dto.js';
 import { PlaceBidDto } from './dto/place-bid.dto.js';
+import { AuctionsQueryDto } from './dto/auctions-query.dto.js';
+import { UpdateAuctionDto } from './dto/update-auction.dto.js';
 
 const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
 //TODO: review this
@@ -46,9 +53,21 @@ export class AuctionsService {
     return this.toAuctionResponse(withSeller);
   }
 
-  async findAll(): Promise<AuctionResponseDto[]> {
+  async findAll(query: AuctionsQueryDto): Promise<AuctionResponseDto[]> {
+    const now = new Date();
+    const closed = query.status === 'closed';
+
+    const where: FindOptionsWhere<Auction> = {
+      endsAt: closed ? LessThanOrEqual(now) : MoreThan(now),
+    };
+    if (query.maxPriceInCents !== undefined) {
+      where.currentPriceInCents = LessThanOrEqual(query.maxPriceInCents);
+    }
+
     const auctions = await this.auctionsRepository.find({
+      where,
       relations: { seller: true },
+      order: { endsAt: closed ? 'DESC' : 'ASC' },
     });
     return auctions.map((auction) => this.toAuctionResponse(auction));
   }
@@ -61,6 +80,22 @@ export class AuctionsService {
     if (!auction) throw new NotFoundException('Auction not found');
 
     return this.toAuctionResponse(auction);
+  }
+
+  async update(
+    id: string,
+    dto: UpdateAuctionDto,
+    userId: string,
+  ): Promise<AuctionResponseDto> {
+    const auction = await this.findEditable(id, userId);
+    this.auctionsRepository.merge(auction, dto);
+    const saved = await this.auctionsRepository.save(auction);
+    return this.toAuctionResponse(saved);
+  }
+
+  async remove(id: string, userId: string): Promise<void> {
+    const auction = await this.findEditable(id, userId);
+    await this.auctionsRepository.remove(auction);
   }
 
   async placeBid(
@@ -127,6 +162,21 @@ export class AuctionsService {
     return bids.map((bid) => this.toBidResponse(bid));
   }
 
+  private async findEditable(id: string, userId: string): Promise<Auction> {
+    const auction = await this.auctionsRepository.findOne({
+      where: { id },
+      relations: { seller: true },
+    });
+    if (!auction) throw new NotFoundException('Auction not found');
+    if (auction.seller.id !== userId) {
+      throw new ForbiddenException('Only the seller can manage this auction');
+    }
+    if (auction.bidCount > 0) {
+      throw new ConflictException('This auction already has bids');
+    }
+    return auction;
+  }
+
   private toAuctionResponse(auction: Auction): AuctionResponseDto {
     return {
       id: auction.id,
@@ -135,6 +185,7 @@ export class AuctionsService {
       startingPriceInCents: auction.startingPriceInCents,
       currentPriceInCents: auction.currentPriceInCents,
       bidCount: auction.bidCount,
+      status: auction.endsAt.getTime() > Date.now() ? 'open' : 'closed',
       endsAt: auction.endsAt,
       createdAt: auction.createdAt,
       seller: { id: auction.seller.id, username: auction.seller.username },
