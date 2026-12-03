@@ -46,4 +46,10 @@ export class AuctionsController {
   ): Promise<BidResponseDto> {
     return this.auctionsService.placeBid(id, dto, user.sub);
   }
+
+  @Public()
+  @Get(':id/bids')
+  findBids(@Param('id', ParseUUIDPipe) id: string): Promise<BidResponseDto[]> {
+    return this.auctionsService.findBids(id);
+  }
 }

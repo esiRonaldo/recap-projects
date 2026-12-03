@@ -112,15 +112,19 @@ export class AuctionsService {
       relations: { bidder: true },
     });
 
-    return {
-      id: withBidder.id,
-      amountInCents: withBidder.amountInCents,
-      createdAt: withBidder.createdAt,
-      bidder: {
-        id: withBidder.bidder.id,
-        username: withBidder.bidder.username,
-      },
-    };
+    return this.toBidResponse(withBidder);
+  }
+
+  async findBids(auctionId: string): Promise<BidResponseDto[]> {
+    const exists = await this.auctionsRepository.existsBy({ id: auctionId });
+    if (!exists) throw new NotFoundException('Auction not found');
+
+    const bids = await this.bidsRepository.find({
+      where: { auction: { id: auctionId } },
+      relations: { bidder: true },
+      order: { amountInCents: 'DESC' },
+    });
+    return bids.map((bid) => this.toBidResponse(bid));
   }
 
   private toAuctionResponse(auction: Auction): AuctionResponseDto {
@@ -134,6 +138,15 @@ export class AuctionsService {
       endsAt: auction.endsAt,
       createdAt: auction.createdAt,
       seller: { id: auction.seller.id, username: auction.seller.username },
+    };
+  }
+
+  private toBidResponse(bid: Bid): BidResponseDto {
+    return {
+      id: bid.id,
+      amountInCents: bid.amountInCents,
+      createdAt: bid.createdAt,
+      bidder: { id: bid.bidder.id, username: bid.bidder.username },
     };
   }
 }
