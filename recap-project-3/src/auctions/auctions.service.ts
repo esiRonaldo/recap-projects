@@ -87,21 +87,15 @@ export class AuctionsService {
     dto: UpdateAuctionDto,
     userId: string,
   ): Promise<AuctionResponseDto> {
-    const auction = await this.auctionsRepository.findOne({
-      where: { id },
-      relations: { seller: true },
-    });
-    if (!auction) throw new NotFoundException('Auction not found');
-    if (auction.seller.id !== userId) {
-      throw new ForbiddenException('Only the seller can change this auction');
-    }
-    if (auction.bidCount > 0) {
-      throw new ConflictException('This auction already has bids');
-    }
-
+    const auction = await this.findEditable(id, userId);
     this.auctionsRepository.merge(auction, dto);
     const saved = await this.auctionsRepository.save(auction);
     return this.toAuctionResponse(saved);
+  }
+
+  async remove(id: string, userId: string): Promise<void> {
+    const auction = await this.findEditable(id, userId);
+    await this.auctionsRepository.remove(auction);
   }
 
   async placeBid(
@@ -166,6 +160,21 @@ export class AuctionsService {
       order: { amountInCents: 'DESC' },
     });
     return bids.map((bid) => this.toBidResponse(bid));
+  }
+
+  private async findEditable(id: string, userId: string): Promise<Auction> {
+    const auction = await this.auctionsRepository.findOne({
+      where: { id },
+      relations: { seller: true },
+    });
+    if (!auction) throw new NotFoundException('Auction not found');
+    if (auction.seller.id !== userId) {
+      throw new ForbiddenException('Only the seller can manage this auction');
+    }
+    if (auction.bidCount > 0) {
+      throw new ConflictException('This auction already has bids');
+    }
+    return auction;
   }
 
   private toAuctionResponse(auction: Auction): AuctionResponseDto {

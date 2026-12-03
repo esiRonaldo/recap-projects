@@ -1,7 +1,10 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Patch,
   ParseUUIDPipe,
@@ -64,5 +67,14 @@ export class AuctionsController {
     @CurrentUser() user: JwtPayload,
   ): Promise<AuctionResponseDto> {
     return this.auctionsService.update(id, dto, user.sub);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: JwtPayload,
+  ): Promise<void> {
+    return this.auctionsService.remove(id, user.sub);
   }
 }
