@@ -135,6 +135,7 @@ export class AuctionsService {
       startingPriceInCents: auction.startingPriceInCents,
       currentPriceInCents: auction.currentPriceInCents,
       bidCount: auction.bidCount,
+      status: auction.endsAt.getTime() > Date.now() ? 'open' : 'closed',
       endsAt: auction.endsAt,
       createdAt: auction.createdAt,
       seller: { id: auction.seller.id, username: auction.seller.username },

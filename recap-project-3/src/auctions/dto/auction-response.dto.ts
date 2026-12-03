@@ -7,6 +7,7 @@ export class AuctionResponseDto {
   startingPriceInCents: number;
   currentPriceInCents: number;
   bidCount: number;
+  status: 'open' | 'closed';
   endsAt: Date;
   createdAt: Date;
   seller: UserResponseDto;
