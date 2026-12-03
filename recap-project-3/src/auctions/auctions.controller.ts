@@ -1,12 +1,39 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+} from '@nestjs/common';
 import { CreateAuctionDto } from './dto/create-auction.dto.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import type { JwtPayload } from '../auth/jwt-payload.js';
+import { AuctionsService } from './auctions.service.js';
+import { AuctionResponseDto } from './dto/auction-response.dto.js';
+import { Public } from '../auth/public.decorator.js';
 
 @Controller('auctions')
 export class AuctionsController {
+  constructor(private readonly auctionsService: AuctionsService) {}
+
   @Post()
-  create(@Body() dto: CreateAuctionDto, @CurrentUser() user: JwtPayload) {
-    return { dto, user };
+  create(
+    @Body() dto: CreateAuctionDto,
+    @CurrentUser() user: JwtPayload,
+  ): Promise<AuctionResponseDto> {
+    return this.auctionsService.create(dto, user.sub);
+  }
+
+  @Public()
+  @Get()
+  findAll(): Promise<AuctionResponseDto[]> {
+    return this.auctionsService.findAll();
+  }
+
+  @Public()
+  @Get(':id')
+  findOne(@Param('id', ParseUUIDPipe) id: string): Promise<AuctionResponseDto> {
+    return this.auctionsService.findOne(id);
   }
 }
