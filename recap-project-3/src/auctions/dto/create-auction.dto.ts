@@ -31,4 +31,3 @@ export class CreateAuctionDto {
   @MinDate(() => new Date(), { message: 'endsAt must be in the future' })
   endsAt?: Date;
 }
-//TODO: for every api call do we need dto? length in entity & dto?
