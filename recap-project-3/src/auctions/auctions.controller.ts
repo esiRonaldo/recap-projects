@@ -12,6 +12,8 @@ import type { JwtPayload } from '../auth/jwt-payload.js';
 import { AuctionsService } from './auctions.service.js';
 import { AuctionResponseDto } from './dto/auction-response.dto.js';
 import { Public } from '../auth/public.decorator.js';
+import { BidResponseDto } from './dto/bid-response.dto.js';
+import { PlaceBidDto } from './dto/place-bid.dto.js';
 
 @Controller('auctions')
 export class AuctionsController {
@@ -35,5 +37,19 @@ export class AuctionsController {
   @Get(':id')
   findOne(@Param('id', ParseUUIDPipe) id: string): Promise<AuctionResponseDto> {
     return this.auctionsService.findOne(id);
+  }
+  @Post(':id/bids')
+  placeBid(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: PlaceBidDto,
+    @CurrentUser() user: JwtPayload,
+  ): Promise<BidResponseDto> {
+    return this.auctionsService.placeBid(id, dto, user.sub);
+  }
+
+  @Public()
+  @Get(':id/bids')
+  findBids(@Param('id', ParseUUIDPipe) id: string): Promise<BidResponseDto[]> {
+    return this.auctionsService.findBids(id);
   }
 }

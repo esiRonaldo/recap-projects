@@ -48,15 +48,19 @@ The API runs on `http://localhost:3000`. The SQLite file is created at `DATABASE
 
 Every route needs a token unless it is marked "no". Send it as `Authorization: Bearer <accessToken>`.
 
-| Method | Path             | Token | Sample body                                                                               |
-| ------ | ---------------- | ----- | ----------------------------------------------------------------------------------------- |
-| POST   | `/auth/register` | no    | `{ "username": "ada", "password": "ada-password-12345" }`                                 |
-| POST   | `/auth/login`    | no    | `{ "username": "ada", "password": "ada-password-12345" }`                                 |
-| POST   | `/auctions`      | yes   | `{ "title": "Game Boy", "description": "Works, with box", "startingPriceInCents": 4999 }` |
-| GET    | `/auctions`      | no    | –                                                                                         |
-| GET    | `/auctions/:id`  | no    | –                                                                                         |
+| Method | Path                 | Token | Sample body                                                                               |
+| ------ | -------------------- | ----- | ----------------------------------------------------------------------------------------- |
+| POST   | `/auth/register`     | no    | `{ "username": "ada", "password": "ada-password-12345" }`                                 |
+| POST   | `/auth/login`        | no    | `{ "username": "ada", "password": "ada-password-12345" }`                                 |
+| POST   | `/auctions`          | yes   | `{ "title": "Game Boy", "description": "Works, with box", "startingPriceInCents": 4999 }` |
+| GET    | `/auctions`          | no    | –                                                                                         |
+| GET    | `/auctions/:id`      | no    | –                                                                                         |
+| POST   | `/auctions/:id/bids` | yes   | `{ "amountInCents": 5000 }`                                                               |
+| GET    | `/auctions/:id/bids` | no    | –                                                                                         |
 
 `endsAt` is optional and must be a date in the future. Without it, the auction ends three days after it was created.
+
+The first bid must reach the starting price, and every further bid must be higher than the highest bid so far. A bid below that minimum or on an ended auction answers 409, a bid on your own auction 403, and a bid on an unknown auction 404. `GET /auctions/:id/bids` lists the bids with the highest first.
 
 ## Design decisions
 
@@ -68,6 +72,9 @@ Every route needs a token unless it is marked "no". Send it as `Authorization: B
 - **Prices are whole cents.** `4999` instead of `49.99`, because floating point numbers cannot store most decimal fractions exactly (`0.1 + 0.2 !== 0.3`).
 - **The seller comes from the token, never from the body.** A client cannot list an item in someone else's name, and a `seller` field in the body answers 400.
 - **Bad IDs fail early.** An ID that is not a UUID answers 400 before the database is queried. A valid but unknown ID answers 404.
+- **The auction stores its current price.** `currentPriceInCents` and `bidCount` are columns of the auction. Every bid updates them in the same transaction that saves the bid, so both writes succeed or neither does. Reading an auction needs no join over its bids, and a price filter can be a plain `WHERE`.
+- **Rules are checked in a fixed order.** Unknown auction (404), own auction (403), ended auction (409), amount too low (409). Not being allowed to bid wins over a wrong amount.
+- **Bids live in the auctions module.** Their routes are nested under `/auctions/:id/bids` and every rule needs the auction, so one module keeps them together without a circular import.
 
 ## Known limits
 
@@ -76,3 +83,4 @@ Every route needs a token unless it is marked "no". Send it as `Authorization: B
 - **Login timing:** an unknown username skips the password check, so it answers slightly faster than a wrong password.
 - **No token revocation:** a token stays valid until it expires after one hour. There is no logout or refresh token.
 - **Text lengths:** SQLite does not enforce `varchar` lengths, so the DTO validation is the only check for the 120 and 2000 character limits.
+- **Two bids at the same moment:** the service reads the current price and then updates it. Two equal bids that arrive at exactly the same moment are not guaranteed to be handled correctly; one atomic `UPDATE … WHERE` would close that gap.

@@ -21,6 +21,12 @@ export class Auction {
   @Column('integer')
   startingPriceInCents: number;
 
+  @Column('integer')
+  currentPriceInCents: number;
+
+  @Column('integer', { default: 0 })
+  bidCount: number;
+
   @Column()
   endsAt: Date;
 
