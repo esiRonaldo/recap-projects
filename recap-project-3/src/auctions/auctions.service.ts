@@ -18,6 +18,7 @@ import { Bid } from './bid.entity.js';
 import { BidResponseDto } from './dto/bid-response.dto.js';
 import { PlaceBidDto } from './dto/place-bid.dto.js';
 import { AuctionsQueryDto } from './dto/auctions-query.dto.js';
+import { UpdateAuctionDto } from './dto/update-auction.dto.js';
 
 const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
 //TODO: review this
@@ -79,6 +80,28 @@ export class AuctionsService {
     if (!auction) throw new NotFoundException('Auction not found');
 
     return this.toAuctionResponse(auction);
+  }
+
+  async update(
+    id: string,
+    dto: UpdateAuctionDto,
+    userId: string,
+  ): Promise<AuctionResponseDto> {
+    const auction = await this.auctionsRepository.findOne({
+      where: { id },
+      relations: { seller: true },
+    });
+    if (!auction) throw new NotFoundException('Auction not found');
+    if (auction.seller.id !== userId) {
+      throw new ForbiddenException('Only the seller can change this auction');
+    }
+    if (auction.bidCount > 0) {
+      throw new ConflictException('This auction already has bids');
+    }
+
+    this.auctionsRepository.merge(auction, dto);
+    const saved = await this.auctionsRepository.save(auction);
+    return this.toAuctionResponse(saved);
   }
 
   async placeBid(

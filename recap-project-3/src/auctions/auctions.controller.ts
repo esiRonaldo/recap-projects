@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Param,
+  Patch,
   ParseUUIDPipe,
   Post,
   Query,
@@ -16,6 +17,7 @@ import { Public } from '../auth/public.decorator.js';
 import { BidResponseDto } from './dto/bid-response.dto.js';
 import { PlaceBidDto } from './dto/place-bid.dto.js';
 import { AuctionsQueryDto } from './dto/auctions-query.dto.js';
+import { UpdateAuctionDto } from './dto/update-auction.dto.js';
 
 @Controller('auctions')
 export class AuctionsController {
@@ -53,5 +55,14 @@ export class AuctionsController {
   @Get(':id/bids')
   findBids(@Param('id', ParseUUIDPipe) id: string): Promise<BidResponseDto[]> {
     return this.auctionsService.findBids(id);
+  }
+
+  @Patch(':id')
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateAuctionDto,
+    @CurrentUser() user: JwtPayload,
+  ): Promise<AuctionResponseDto> {
+    return this.auctionsService.update(id, dto, user.sub);
   }
 }
