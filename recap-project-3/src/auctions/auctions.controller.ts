@@ -5,6 +5,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
 } from '@nestjs/common';
 import { CreateAuctionDto } from './dto/create-auction.dto.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
@@ -14,6 +15,7 @@ import { AuctionResponseDto } from './dto/auction-response.dto.js';
 import { Public } from '../auth/public.decorator.js';
 import { BidResponseDto } from './dto/bid-response.dto.js';
 import { PlaceBidDto } from './dto/place-bid.dto.js';
+import { AuctionsQueryDto } from './dto/auctions-query.dto.js';
 
 @Controller('auctions')
 export class AuctionsController {
@@ -29,8 +31,8 @@ export class AuctionsController {
 
   @Public()
   @Get()
-  findAll(): Promise<AuctionResponseDto[]> {
-    return this.auctionsService.findAll();
+  findAll(@Query() query: AuctionsQueryDto): Promise<AuctionResponseDto[]> {
+    return this.auctionsService.findAll(query);
   }
 
   @Public()

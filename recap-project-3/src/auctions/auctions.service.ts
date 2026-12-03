@@ -12,6 +12,7 @@ import { AuctionResponseDto } from './dto/auction-response.dto.js';
 import { Bid } from './bid.entity.js';
 import { BidResponseDto } from './dto/bid-response.dto.js';
 import { PlaceBidDto } from './dto/place-bid.dto.js';
+import { AuctionsQueryDto } from './dto/auctions-query.dto.js';
 
 const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
 //TODO: review this
@@ -46,7 +47,7 @@ export class AuctionsService {
     return this.toAuctionResponse(withSeller);
   }
 
-  async findAll(): Promise<AuctionResponseDto[]> {
+  async findAll(query: AuctionsQueryDto): Promise<AuctionResponseDto[]> {
     const auctions = await this.auctionsRepository.find({
       relations: { seller: true },
     });
