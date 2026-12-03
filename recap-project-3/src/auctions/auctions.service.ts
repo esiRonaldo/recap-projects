@@ -5,7 +5,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import {
+  FindOptionsWhere,
+  LessThanOrEqual,
+  MoreThan,
+  Repository,
+} from 'typeorm';
 import { Auction } from './auction.entity.js';
 import { CreateAuctionDto } from './dto/create-auction.dto.js';
 import { AuctionResponseDto } from './dto/auction-response.dto.js';
@@ -48,8 +53,20 @@ export class AuctionsService {
   }
 
   async findAll(query: AuctionsQueryDto): Promise<AuctionResponseDto[]> {
+    const now = new Date();
+    const closed = query.status === 'closed';
+
+    const where: FindOptionsWhere<Auction> = {
+      endsAt: closed ? LessThanOrEqual(now) : MoreThan(now),
+    };
+    if (query.maxPriceInCents !== undefined) {
+      where.currentPriceInCents = LessThanOrEqual(query.maxPriceInCents);
+    }
+
     const auctions = await this.auctionsRepository.find({
+      where,
       relations: { seller: true },
+      order: { endsAt: closed ? 'DESC' : 'ASC' },
     });
     return auctions.map((auction) => this.toAuctionResponse(auction));
   }
