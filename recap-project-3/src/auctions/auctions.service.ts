@@ -4,6 +4,9 @@ import { Repository } from 'typeorm';
 import { Auction } from './auction.entity.js';
 import { CreateAuctionDto } from './dto/create-auction.dto.js';
 import { AuctionResponseDto } from './dto/auction-response.dto.js';
+import { Bid } from './bid.entity.js';
+import { BidResponseDto } from './dto/bid-response.dto.js';
+import { PlaceBidDto } from './dto/place-bid.dto.js';
 
 const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
 //TODO: review this
@@ -12,6 +15,8 @@ export class AuctionsService {
   constructor(
     @InjectRepository(Auction)
     private readonly auctionsRepository: Repository<Auction>,
+    @InjectRepository(Bid)
+    private readonly bidsRepository: Repository<Bid>,
   ) {}
 
   async create(
@@ -77,6 +82,35 @@ export class AuctionsService {
       endsAt: auction.endsAt,
       createdAt: auction.createdAt,
       seller: { id: auction.seller.id, username: auction.seller.username },
+    };
+  }
+
+  async placeBid(
+    auctionId: string,
+    dto: PlaceBidDto,
+    bidderId: string,
+  ): Promise<BidResponseDto> {
+    const bid = this.bidsRepository.create({
+      amountInCents: dto.amountInCents,
+      auction: { id: auctionId },
+      bidder: { id: bidderId },
+    });
+
+    const saved = await this.bidsRepository.save(bid);
+
+    const withBidder = await this.bidsRepository.findOneOrFail({
+      where: { id: saved.id },
+      relations: { bidder: true },
+    });
+
+    return {
+      id: withBidder.id,
+      amountInCents: withBidder.amountInCents,
+      createdAt: withBidder.createdAt,
+      bidder: {
+        id: withBidder.bidder.id,
+        username: withBidder.bidder.username,
+      },
     };
   }
 }
