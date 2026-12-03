@@ -22,6 +22,7 @@ export class AuctionsService {
       title: dto.title,
       description: dto.description,
       startingPriceInCents: dto.startingPriceInCents,
+      currentPriceInCents: dto.startingPriceInCents,
       endsAt: dto.endsAt ?? new Date(Date.now() + THREE_DAYS_MS),
       seller: { id: sellerId },
     });
