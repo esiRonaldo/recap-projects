@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Auction } from './auction.entity.js';
@@ -90,13 +95,44 @@ export class AuctionsService {
     dto: PlaceBidDto,
     bidderId: string,
   ): Promise<BidResponseDto> {
-    const bid = this.bidsRepository.create({
-      amountInCents: dto.amountInCents,
-      auction: { id: auctionId },
-      bidder: { id: bidderId },
-    });
+    const saved = await this.bidsRepository.manager.transaction(
+      async (manager) => {
+        const auction = await manager.findOne(Auction, {
+          where: { id: auctionId },
+          relations: { seller: true },
+        });
+        if (!auction) {
+          throw new NotFoundException('Auction not found');
+        }
+        if (auction.seller.id === bidderId) {
+          throw new ForbiddenException('You cannot bid on your own auction');
+        }
+        if (auction.endsAt.getTime() <= Date.now()) {
+          throw new ConflictException('This auction has ended');
+        }
 
-    const saved = await this.bidsRepository.save(bid);
+        const minimum =
+          auction.bidCount === 0
+            ? auction.currentPriceInCents
+            : auction.currentPriceInCents + 1;
+        if (dto.amountInCents < minimum) {
+          throw new ConflictException(
+            `Your bid must be at least ${minimum} cents`,
+          );
+        }
+
+        await manager.update(Auction, auctionId, {
+          currentPriceInCents: dto.amountInCents,
+          bidCount: auction.bidCount + 1,
+        });
+        const bid = manager.create(Bid, {
+          amountInCents: dto.amountInCents,
+          auction: { id: auctionId },
+          bidder: { id: bidderId },
+        });
+        return manager.save(bid);
+      },
+    );
 
     const withBidder = await this.bidsRepository.findOneOrFail({
       where: { id: saved.id },
