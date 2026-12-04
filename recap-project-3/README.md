@@ -75,6 +75,39 @@ Only the seller can change or withdraw an auction, and only before the first bid
 
 Every auction shows `winner`: the username of the highest bidder once the auction has ended, otherwise `null`. An ended auction without bids has no winner. `GET /me/bids` lists every auction the logged-in user has bid on, once each, with the auction's `auctionId` and `title`, the user's highest bid as `myHighestBidInCents`, and `status`: `"leading"` or `"outbid"` while the auction is open, `"won"` or `"lost"` after it ended. Without a token it answers 401.
 
+## Request lifecycle
+
+Every request passes the same steps in this order:
+
+```text
+HTTP request
+   │
+   ▼
+① Guard (AuthGuard, global)        checks the token; missing or invalid: 401
+   │                                request.user = { sub, username }
+   ▼
+② Pipes (ValidationPipe, global)   checks body and query against the DTO; invalid: 400
+   │   ParseUUIDPipe (on :id)       :id is not a UUID: 400
+   ▼
+③ Controller                       @Body, @Param, @Query and @CurrentUser are ready
+   │
+   ▼
+④ Service                          checks the rules; throws NotFoundException, ...
+   │
+   ▼
+⑤ Repository and database          TypeORM builds the SQL query
+   │
+   ▼
+⑥ Response DTO                     only the allowed fields (no passwordHash)
+   │
+   ▼
+⑦ JSON response                    @Post: 201, others: 200, @HttpCode(204) for DELETE
+
+An exception thrown at any step → Nest's built-in exception filter → JSON response with the matching status code
+```
+
+Because the guard runs before the pipes, a request without a token answers 401 even when its body is also invalid.
+
 ## Design decisions
 
 - **Every route is protected by default.** One global guard (`APP_GUARD`) checks the JWT on every request, and public routes opt out with `@Public()`. A forgotten decorator fails closed with 401 instead of leaving a route open.
