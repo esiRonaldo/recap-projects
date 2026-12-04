@@ -132,6 +132,7 @@ export class AuctionsService {
         await manager.update(Auction, auctionId, {
           currentPriceInCents: dto.amountInCents,
           bidCount: auction.bidCount + 1,
+          leadingBidder: { id: bidderId },
         });
         const bid = manager.create(Bid, {
           amountInCents: dto.amountInCents,
