@@ -4,10 +4,11 @@ import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 
-describe('AppController (e2e)', () => {
+describe('RetroBid (e2e)', () => {
   let app: INestApplication<App>;
 
   beforeEach(async () => {
+    process.env.DATABASE_PATH = ':memory:';
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -16,11 +17,12 @@ describe('AppController (e2e)', () => {
     await app.init();
   });
 
-  it('/ (GET)', () => {
-    return request(app.getHttpServer())
-      .get('/')
-      .expect(200)
-      .expect('Hello World!');
+  it('GET /auctions works without a token', () => {
+    return request(app.getHttpServer()).get('/auctions').expect(200).expect([]);
+  });
+
+  it('GET /me/bids answers 401 without a token', () => {
+    return request(app.getHttpServer()).get('/me/bids').expect(401);
   });
 
   afterEach(async () => {
