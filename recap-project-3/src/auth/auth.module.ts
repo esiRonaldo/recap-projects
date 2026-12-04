@@ -12,10 +12,13 @@ import { AuthGuard } from './auth.guard.js';
     UsersModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        secret: config.getOrThrow<string>('JWT_SECRET'),
-        signOptions: { expiresIn: '1h' },
-      }),
+      useFactory: (config: ConfigService) => {
+        const secret = config.getOrThrow<string>('JWT_SECRET');
+        if (!secret) {
+          throw new Error('JWT_SECRET is empty: fill it in .env');
+        }
+        return { secret, signOptions: { expiresIn: '1h' } };
+      },
     }),
   ],
   controllers: [AuthController],

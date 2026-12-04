@@ -6,14 +6,18 @@ Built with NestJS, TypeORM and SQLite.
 
 ## Getting started
 
-Requirements: Node.js and npm.
+Requirements: Node.js 20.19+, 22.13+ or 24.11+, and npm.
+
+The repository holds several projects. RetroBid lives in `recap-project-3`:
 
 ```bash
+git clone https://github.com/esiRonaldo/recap-projects.git
+cd recap-projects/recap-project-3
 npm install
 cp .env.example .env
 ```
 
-Fill in `JWT_SECRET` in `.env`, for example with the output of:
+Fill in `JWT_SECRET` in `.env`. The server refuses to start while it is empty. You can create one with:
 
 ```bash
 openssl rand -base64 32
@@ -37,12 +41,12 @@ The API runs on `http://localhost:3000`. The SQLite file is created at `DATABASE
 
 ## Scripts
 
-| Command             | Description                 |
-| ------------------- | --------------------------- |
-| `npm run start:dev` | Start in watch mode         |
-| `npm run check`     | Type-check without building |
-| `npm test`          | Run unit tests              |
-| `npm run test:e2e`  | Run end-to-end tests        |
+| Command             | Description                                                                       |
+| ------------------- | --------------------------------------------------------------------------------- |
+| `npm run start:dev` | Start in watch mode                                                               |
+| `npm run check`     | Type-check without building                                                       |
+| `npm test`          | Run unit tests                                                                    |
+| `npm run test:e2e`  | Run end-to-end tests against an in-memory database (needs `JWT_SECRET` in `.env`) |
 
 ## Routes
 
