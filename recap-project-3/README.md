@@ -59,6 +59,7 @@ Every route needs a token unless it is marked "no". Send it as `Authorization: B
 | GET    | `/auctions/:id/bids` | no    | –                                                                                         |
 | PATCH  | `/auctions/:id`      | yes   | `{ "title": "Game Boy (boxed)" }`                                                         |
 | DELETE | `/auctions/:id`      | yes   | –                                                                                         |
+| GET    | `/me/bids`           | yes   | –                                                                                         |
 
 `endsAt` is optional and must be a date in the future. Without it, the auction ends three days after it was created.
 
@@ -67,6 +68,8 @@ The first bid must reach the starting price, and every further bid must be highe
 `GET /auctions` lists open auctions, the one that ends soonest first. `?status=closed` lists ended auctions, the one that ended latest first, and `?maxPriceInCents=5000` keeps only auctions whose current price is at most 5000 cents. Both parameters combine. Every auction shows `status`: `"open"` before `endsAt`, `"closed"` from then on.
 
 Only the seller can change or withdraw an auction, and only before the first bid. `PATCH /auctions/:id` accepts `title`, `description` or both; any other field answers 400. `DELETE /auctions/:id` answers 204. Anyone but the seller gets 403, an auction with bids 409, and an unknown auction 404.
+
+Every auction shows `winner`: the username of the highest bidder once the auction has ended, otherwise `null`. An ended auction without bids has no winner. `GET /me/bids` lists every auction the logged-in user has bid on, once each, with the auction's `auctionId` and `title`, the user's highest bid as `myHighestBidInCents`, and `status`: `"leading"` or `"outbid"` while the auction is open, `"won"` or `"lost"` after it ended. Without a token it answers 401.
 
 ## Design decisions
 
@@ -85,6 +88,9 @@ Only the seller can change or withdraw an auction, and only before the first bid
 - **`null` is not a missing field.** `@IsOptional()` lets `null` through, and `"title": null` would reach a `NOT NULL` column and answer 500. The update DTO validates every field that is not `undefined`, so `null` answers 400.
 - **Rules are checked in a fixed order.** Unknown auction (404), own auction (403), ended auction (409), amount too low (409). Not being allowed to bid wins over a wrong amount.
 - **Bids live in the auctions module.** Their routes are nested under `/auctions/:id/bids` and every rule needs the auction, so one module keeps them together without a circular import.
+- **My bids live at `/me/bids`.** The user comes from the token, so the path needs no user ID and nobody can ask for someone else's list. `/auctions/me/bids` would clash with `/auctions/:id/bids`: `me` is not a UUID and would answer 400.
+- **The auction stores its leading bidder.** `leadingBidder` changes in the same transaction as the price, like `currentPriceInCents` and `bidCount`. `winner` and the status in `/me/bids` are not stored: they combine the leading bidder with `endsAt` on every request, so nothing has to change when an auction ends. Without the column, every response would need the highest bid per auction from the bids table.
+- **My bids are grouped in code.** One query loads the user's bids with their auction and its leading bidder, highest first, and the first bid per auction is kept. A `GROUP BY` query with `MAX()` would return fewer rows, but as raw results without types.
 
 ## Known limits
 
@@ -94,6 +100,6 @@ Only the seller can change or withdraw an auction, and only before the first bid
 - **No token revocation:** a token stays valid until it expires after one hour. There is no logout or refresh token.
 - **Text lengths:** SQLite does not enforce `varchar` lengths, so the DTO validation is the only check for the 120 and 2000 character limits.
 - **Two bids at the same moment:** the service reads the current price and then updates it. Two equal bids that arrive at exactly the same moment are not guaranteed to be handled correctly; one atomic `UPDATE … WHERE` would close that gap.
-- **No pagination:** `GET /auctions` returns every matching auction in one response.
+- **No pagination:** `GET /auctions` and `GET /me/bids` return every matching entry in one response, and `/me/bids` loads all of the user's bids to pick the highest per auction.
 - **Ended auctions without bids:** a seller can still edit or withdraw an auction after it ended, as long as nobody has bid on it.
 - **Hard delete:** withdrawing removes the row, so there is no history of withdrawn auctions.
