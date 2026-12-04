@@ -19,6 +19,7 @@ import { BidResponseDto } from './dto/bid-response.dto.js';
 import { PlaceBidDto } from './dto/place-bid.dto.js';
 import { AuctionsQueryDto } from './dto/auctions-query.dto.js';
 import { UpdateAuctionDto } from './dto/update-auction.dto.js';
+import { MyBidResponseDto } from './dto/my-bid-response.dto.js';
 
 const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
 //TODO: review this
@@ -66,7 +67,7 @@ export class AuctionsService {
 
     const auctions = await this.auctionsRepository.find({
       where,
-      relations: { seller: true },
+      relations: { seller: true, leadingBidder: true },
       order: { endsAt: closed ? 'DESC' : 'ASC' },
     });
     return auctions.map((auction) => this.toAuctionResponse(auction));
@@ -75,7 +76,7 @@ export class AuctionsService {
   async findOne(id: string): Promise<AuctionResponseDto> {
     const auction = await this.auctionsRepository.findOne({
       where: { id },
-      relations: { seller: true },
+      relations: { seller: true, leadingBidder: true },
     });
     if (!auction) throw new NotFoundException('Auction not found');
 
@@ -132,6 +133,7 @@ export class AuctionsService {
         await manager.update(Auction, auctionId, {
           currentPriceInCents: dto.amountInCents,
           bidCount: auction.bidCount + 1,
+          leadingBidder: { id: bidderId },
         });
         const bid = manager.create(Bid, {
           amountInCents: dto.amountInCents,
@@ -147,7 +149,15 @@ export class AuctionsService {
       relations: { bidder: true },
     });
 
-    return this.toBidResponse(withBidder);
+    return {
+      id: withBidder.id,
+      amountInCents: withBidder.amountInCents,
+      createdAt: withBidder.createdAt,
+      bidder: {
+        id: withBidder.bidder.id,
+        username: withBidder.bidder.username,
+      },
+    };
   }
 
   async findBids(auctionId: string): Promise<BidResponseDto[]> {
@@ -159,7 +169,48 @@ export class AuctionsService {
       relations: { bidder: true },
       order: { amountInCents: 'DESC' },
     });
-    return bids.map((bid) => this.toBidResponse(bid));
+    return bids.map((bid) => ({
+      id: bid.id,
+      amountInCents: bid.amountInCents,
+      createdAt: bid.createdAt,
+      bidder: { id: bid.bidder.id, username: bid.bidder.username },
+    }));
+  }
+
+  async findMyBids(userId: string): Promise<MyBidResponseDto[]> {
+    const bids = await this.bidsRepository.find({
+      where: { bidder: { id: userId } },
+      relations: { auction: { leadingBidder: true } },
+      order: { amountInCents: 'DESC' },
+    });
+
+    const highestPerAuction = new Map<string, Bid>();
+    for (const bid of bids) {
+      if (!highestPerAuction.has(bid.auction.id)) {
+        highestPerAuction.set(bid.auction.id, bid);
+      }
+    }
+
+    const result: MyBidResponseDto[] = [];
+    for (const bid of highestPerAuction.values()) {
+      const open = bid.auction.endsAt.getTime() > Date.now();
+      const leading = bid.auction.leadingBidder?.id === userId;
+
+      let status: MyBidResponseDto['status'];
+      if (open) {
+        status = leading ? 'leading' : 'outbid';
+      } else {
+        status = leading ? 'won' : 'lost';
+      }
+
+      result.push({
+        auctionId: bid.auction.id,
+        title: bid.auction.title,
+        myHighestBidInCents: bid.amountInCents,
+        status,
+      });
+    }
+    return result;
   }
 
   private async findEditable(id: string, userId: string): Promise<Auction> {
@@ -178,6 +229,7 @@ export class AuctionsService {
   }
 
   private toAuctionResponse(auction: Auction): AuctionResponseDto {
+    const status = auction.endsAt.getTime() > Date.now() ? 'open' : 'closed';
     return {
       id: auction.id,
       title: auction.title,
@@ -185,19 +237,12 @@ export class AuctionsService {
       startingPriceInCents: auction.startingPriceInCents,
       currentPriceInCents: auction.currentPriceInCents,
       bidCount: auction.bidCount,
-      status: auction.endsAt.getTime() > Date.now() ? 'open' : 'closed',
+      status,
       endsAt: auction.endsAt,
       createdAt: auction.createdAt,
       seller: { id: auction.seller.id, username: auction.seller.username },
-    };
-  }
-
-  private toBidResponse(bid: Bid): BidResponseDto {
-    return {
-      id: bid.id,
-      amountInCents: bid.amountInCents,
-      createdAt: bid.createdAt,
-      bidder: { id: bid.bidder.id, username: bid.bidder.username },
+      winner:
+        status === 'closed' ? (auction.leadingBidder?.username ?? null) : null,
     };
   }
 }

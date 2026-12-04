@@ -35,4 +35,7 @@ export class Auction {
 
   @ManyToOne(() => User, { nullable: false })
   seller: User;
+
+  @ManyToOne(() => User, { nullable: true })
+  leadingBidder: User | null;
 }
