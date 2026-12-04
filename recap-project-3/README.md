@@ -123,7 +123,8 @@ Because the guard runs before the pipes, a request without a token answers 401 e
 - **Ownership is checked in the service.** The service loads the auction first and then compares its seller with the user from the token. A guard runs before the auction is loaded, so it could not tell an unknown auction (404) from someone else's (403). One private method, `findEditable`, holds the checks for both `PATCH` and `DELETE`.
 - **Edits load, merge and save.** `repository.update()` fails when there is nothing to update, so an empty body `{}` would answer 500. Loading the auction, merging the changes and saving it answers 200.
 - **`null` is not a missing field.** `@IsOptional()` lets `null` through, and `"title": null` would reach a `NOT NULL` column and answer 500. The update DTO validates every field that is not `undefined`, so `null` answers 400.
-- **Rules are checked in a fixed order.** Unknown auction (404), own auction (403), ended auction (409), amount too low (409). Not being allowed to bid wins over a wrong amount.
+- **Rules are checked in a fixed order.** Unknown auction (404), own auction (403), then ended auction or amount too low (409). Not being allowed to bid wins over a wrong amount.
+- **The database checks the bid.** One `UPDATE … WHERE` checks the end time and the minimum and stores the new price in the same statement. Of two equal bids that arrive at the same moment, only the first still matches the `WHERE`, so the second answers 409. When no row changed, the service cannot tell a late bid from a low one, so both share one message.
 - **Bids live in the auctions module.** Their routes are nested under `/auctions/:id/bids` and every rule needs the auction, so one module keeps them together without a circular import.
 - **My bids live at `/me/bids`.** The user comes from the token, so the path needs no user ID and nobody can ask for someone else's list. `/auctions/me/bids` would clash with `/auctions/:id/bids`: `me` is not a UUID and would answer 400.
 - **The auction stores its leading bidder.** `leadingBidder` changes in the same transaction as the price, like `currentPriceInCents` and `bidCount`. `winner` and the status in `/me/bids` are not stored: they combine the leading bidder with `endsAt` on every request, so nothing has to change when an auction ends. Without the column, every response would need the highest bid per auction from the bids table.
@@ -136,7 +137,6 @@ Because the guard runs before the pipes, a request without a token answers 401 e
 - **Login timing:** an unknown username skips the password check, so it answers slightly faster than a wrong password.
 - **No token revocation:** a token stays valid until it expires after one hour. There is no logout or refresh token.
 - **Text lengths:** SQLite does not enforce `varchar` lengths, so the DTO validation is the only check for the 120 and 2000 character limits.
-- **Two bids at the same moment:** the service reads the current price and then updates it. Two equal bids that arrive at exactly the same moment are not guaranteed to be handled correctly; one atomic `UPDATE … WHERE` would close that gap.
 - **No pagination:** `GET /auctions` and `GET /me/bids` return every matching entry in one response, and `/me/bids` loads all of the user's bids to pick the highest per auction.
 - **Ended auctions without bids:** a seller can still edit or withdraw an auction after it ended, as long as nobody has bid on it.
 - **Hard delete:** withdrawing removes the row, so there is no history of withdrawn auctions.

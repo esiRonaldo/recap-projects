@@ -116,25 +116,27 @@ export class AuctionsService {
         if (auction.seller.id === bidderId) {
           throw new ForbiddenException('You cannot bid on your own auction');
         }
-        if (auction.endsAt.getTime() <= Date.now()) {
-          throw new ConflictException('This auction has ended');
-        }
-
-        const minimum =
-          auction.bidCount === 0
-            ? auction.currentPriceInCents
-            : auction.currentPriceInCents + 1;
-        if (dto.amountInCents < minimum) {
+        const result = await manager
+          .createQueryBuilder()
+          .update(Auction)
+          .set({
+            currentPriceInCents: dto.amountInCents,
+            bidCount: () => 'bidCount + 1',
+            leadingBidder: { id: bidderId },
+          })
+          .where('id = :auctionId', { auctionId })
+          .andWhere('endsAt > :now', { now: new Date() })
+          .andWhere(
+            '((bidCount = 0 AND currentPriceInCents <= :amountInCents) OR currentPriceInCents < :amountInCents)',
+            { amountInCents: dto.amountInCents },
+          )
+          .execute();
+        if (result.affected === 0) {
           throw new ConflictException(
-            `Your bid must be at least ${minimum} cents`,
+            'Your bid is too low or the auction has ended',
           );
         }
 
-        await manager.update(Auction, auctionId, {
-          currentPriceInCents: dto.amountInCents,
-          bidCount: auction.bidCount + 1,
-          leadingBidder: { id: bidderId },
-        });
         const bid = manager.create(Bid, {
           amountInCents: dto.amountInCents,
           auction: { id: auctionId },
