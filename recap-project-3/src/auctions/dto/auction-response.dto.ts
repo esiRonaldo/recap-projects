@@ -11,4 +11,5 @@ export class AuctionResponseDto {
   endsAt: Date;
   createdAt: Date;
   seller: UserResponseDto;
+  winner: string | null;
 }

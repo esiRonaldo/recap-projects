@@ -66,7 +66,7 @@ export class AuctionsService {
 
     const auctions = await this.auctionsRepository.find({
       where,
-      relations: { seller: true },
+      relations: { seller: true, leadingBidder: true },
       order: { endsAt: closed ? 'DESC' : 'ASC' },
     });
     return auctions.map((auction) => this.toAuctionResponse(auction));
@@ -75,7 +75,7 @@ export class AuctionsService {
   async findOne(id: string): Promise<AuctionResponseDto> {
     const auction = await this.auctionsRepository.findOne({
       where: { id },
-      relations: { seller: true },
+      relations: { seller: true, leadingBidder: true },
     });
     if (!auction) throw new NotFoundException('Auction not found');
 
@@ -179,6 +179,7 @@ export class AuctionsService {
   }
 
   private toAuctionResponse(auction: Auction): AuctionResponseDto {
+    const status = auction.endsAt.getTime() > Date.now() ? 'open' : 'closed';
     return {
       id: auction.id,
       title: auction.title,
@@ -186,10 +187,12 @@ export class AuctionsService {
       startingPriceInCents: auction.startingPriceInCents,
       currentPriceInCents: auction.currentPriceInCents,
       bidCount: auction.bidCount,
-      status: auction.endsAt.getTime() > Date.now() ? 'open' : 'closed',
+      status,
       endsAt: auction.endsAt,
       createdAt: auction.createdAt,
       seller: { id: auction.seller.id, username: auction.seller.username },
+      winner:
+        status === 'closed' ? (auction.leadingBidder?.username ?? null) : null,
     };
   }
 
