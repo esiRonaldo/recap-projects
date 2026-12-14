@@ -57,7 +57,14 @@ export default async function Home({ searchParams }: HomeProps) {
             <li key={auction.id}>
               <Card>
                 <CardHeader>
-                  <CardTitle>{auction.title}</CardTitle>
+                  <CardTitle>
+                    <Link
+                      href={`/auctions/${auction.id}`}
+                      className="hover:underline"
+                    >
+                      {auction.title}
+                    </Link>
+                  </CardTitle>
                   <CardDescription>by {auction.seller.username}</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
