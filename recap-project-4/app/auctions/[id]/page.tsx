@@ -1,0 +1,88 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getAuction, getBids } from "@/lib/retrobid";
+import { formatDate, formatPrice } from "@/lib/format";
+import { Countdown } from "@/components/countdown";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+
+type AuctionPageProps = {
+  params: Promise<{ id: string }>;
+};
+
+export default async function AuctionPage({ params }: AuctionPageProps) {
+  const { id } = await params;
+  const auction = await getAuction(id);
+  if (!auction) {
+    notFound();
+  }
+  const bids = await getBids(auction.id);
+
+  return (
+    <main className="mx-auto max-w-3xl p-8">
+      <Link href="/" className="text-sm text-muted-foreground hover:underline">
+        ← All auctions
+      </Link>
+
+      <h1 className="mt-4 text-2xl font-bold">{auction.title}</h1>
+      <p className="text-muted-foreground">by {auction.seller.username}</p>
+      <p className="mt-4 whitespace-pre-line">{auction.description}</p>
+
+      <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+        <dt className="text-muted-foreground">Starting price</dt>
+        <dd>{formatPrice(auction.startingPriceInCents)}</dd>
+        <dt className="text-muted-foreground">Current price</dt>
+        <dd className="font-semibold">
+          {formatPrice(auction.currentPriceInCents)}
+        </dd>
+        <dt className="text-muted-foreground">
+          {auction.status === "open" ? "Ends" : "Ended"}
+        </dt>
+        <dd>{formatDate(auction.endsAt)}</dd>
+        {auction.status === "open" ? (
+          <>
+            <dt className="text-muted-foreground">Time left</dt>
+            <dd>
+              <Countdown endsAt={auction.endsAt} />
+            </dd>
+          </>
+        ) : (
+          <>
+            <dt className="text-muted-foreground">Winner</dt>
+            <dd>{auction.winner ?? "Ended without bids"}</dd>
+          </>
+        )}
+      </dl>
+
+      <h2 className="mt-8 mb-2 text-lg font-semibold">Bids</h2>
+      {bids.length === 0 ? (
+        <p className="text-muted-foreground">No bids yet.</p>
+      ) : (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Bidder</TableHead>
+              <TableHead>Amount</TableHead>
+              <TableHead>Time</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {bids.map((bid) => (
+              <TableRow key={bid.id}>
+                <TableCell>{bid.bidder.username}</TableCell>
+                <TableCell>{formatPrice(bid.amountInCents)}</TableCell>
+                <TableCell>{formatDate(bid.createdAt)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
+    </main>
+  );
+}
