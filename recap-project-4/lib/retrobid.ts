@@ -1,4 +1,5 @@
 import "server-only";
+import { getToken } from "@/lib/session";
 
 const API_URL = process.env.RETROBID_API_URL;
 
@@ -114,4 +115,46 @@ export async function login(
 
   const data: { accessToken: string } = await response.json();
   return data.accessToken;
+}
+
+export type NewAuction = {
+  title: string;
+  description: string;
+  startingPriceInCents: number;
+  endsAt?: string;
+};
+
+export type CreateAuctionResult =
+  | { ok: true; auction: Auction }
+  | { ok: false; status: number; message: string };
+
+export async function createAuction(
+  newAuction: NewAuction,
+): Promise<CreateAuctionResult> {
+  if (!API_URL) {
+    throw new Error("RETROBID_API_URL is missing in .env.local");
+  }
+
+  const token = await getToken();
+  const response = await fetch(`${API_URL}/auctions`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(newAuction),
+  });
+
+  if (!response.ok) {
+    const body: { message?: string | string[] } = await response
+      .json()
+      .catch(() => ({}));
+    const message = Array.isArray(body.message)
+      ? body.message.join(", ")
+      : (body.message ?? `RetroBid answered ${response.status}`);
+    return { ok: false, status: response.status, message };
+  }
+
+  const auction: Auction = await response.json();
+  return { ok: true, auction };
 }
