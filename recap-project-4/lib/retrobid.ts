@@ -68,3 +68,50 @@ export async function getBids(auctionId: string): Promise<Bid[]> {
 
   return response.json();
 }
+
+export async function register(
+  username: string,
+  password: string,
+): Promise<boolean> {
+  if (!API_URL) {
+    throw new Error("RETROBID_API_URL is missing in .env.local");
+  }
+
+  const response = await fetch(`${API_URL}/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
+  if (response.status === 409) {
+    return false;
+  }
+  if (!response.ok) {
+    throw new Error(`RetroBid answered ${response.status}`);
+  }
+
+  return true;
+}
+
+export async function login(
+  username: string,
+  password: string,
+): Promise<string | null> {
+  if (!API_URL) {
+    throw new Error("RETROBID_API_URL is missing in .env.local");
+  }
+
+  const response = await fetch(`${API_URL}/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
+  if (response.status === 401) {
+    return null;
+  }
+  if (!response.ok) {
+    throw new Error(`RetroBid answered ${response.status}`);
+  }
+
+  const data: { accessToken: string } = await response.json();
+  return data.accessToken;
+}
