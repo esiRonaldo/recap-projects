@@ -37,6 +37,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             </Link>
             {username ? (
               <div className="flex items-center gap-4">
+                <Link
+                  href="/auctions/new"
+                  className={buttonVariants({ variant: "ghost" })}
+                >
+                  List an item
+                </Link>
                 <span className="text-sm text-muted-foreground">{username}</span>
                 <form action={signOut}>
                   <Button type="submit" variant="outline">
