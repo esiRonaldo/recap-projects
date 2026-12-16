@@ -9,7 +9,7 @@ export async function SiteHeader() {
   const sessionEndsAt = await getSessionEndsAt();
 
   return (
-    <header className="border-b">
+    <header className="sticky top-0 z-10 border-b bg-background">
       <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-8 py-4">
         <Link href="/" className="font-bold">
           RetroBid
