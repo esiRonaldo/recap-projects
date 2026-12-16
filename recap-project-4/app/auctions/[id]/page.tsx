@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAuction, getBids } from "@/lib/retrobid";
 import { formatDate, formatPrice } from "@/lib/format";
+import { getUsername } from "@/lib/session";
 import { Countdown } from "@/components/countdown";
+import { BidForm } from "@/components/bid-form";
 import {
   Table,
   TableBody,
@@ -23,6 +25,15 @@ export default async function AuctionPage({ params }: AuctionPageProps) {
     notFound();
   }
   const bids = await getBids(auction.id);
+  console.log('auction')
+  console.log(auction)
+  const username = await getUsername();
+  const isAuctionOpen = auction.status === "open";
+  const isSeller = username === auction.seller.username;
+  const minimumInCents =
+    auction.bidCount === 0
+      ? auction.startingPriceInCents
+      : auction.currentPriceInCents + 1;
 
   return (
     <main className="mx-auto max-w-3xl p-8">
@@ -59,6 +70,18 @@ export default async function AuctionPage({ params }: AuctionPageProps) {
           </>
         )}
       </dl>
+
+      {isAuctionOpen && !username && (
+        <p className="mt-6 text-sm">
+          <Link href="/login" className="underline">
+            Sign in
+          </Link>{" "}
+          to place a bid.
+        </p>
+      )}
+      {isAuctionOpen && username && !isSeller && (
+        <BidForm auctionId={auction.id} minimumInCents={minimumInCents} />
+      )}
 
       <h2 className="mt-8 mb-2 text-lg font-semibold">Bids</h2>
       {bids.length === 0 ? (
