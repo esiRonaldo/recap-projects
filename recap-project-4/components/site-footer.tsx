@@ -2,7 +2,7 @@ export function SiteFooter() {
   return (
     <footer className="mt-auto border-t">
       <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 px-8 py-4 text-sm text-muted-foreground">
-        <p>RetroBid · Auctions for retro hardware</p>
+        <p>© {new Date().getFullYear()} RetroBid · Auctions for retro hardware</p>
         <a
           href="https://github.com/esiRonaldo/recap-projects"
           className="hover:underline"

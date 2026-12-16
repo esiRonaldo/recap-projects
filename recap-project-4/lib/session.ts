@@ -24,7 +24,9 @@ export async function endSession(): Promise<void> {
   cookieStore.delete(TOKEN_COOKIE);
 }
 
-export async function getUsername(): Promise<string | undefined> {
+async function readTokenPayload(): Promise<
+  Record<string, unknown> | undefined
+> {
   const token = await getToken();
   const payload = token?.split(".")[1];
   if (!payload) {
@@ -32,9 +34,18 @@ export async function getUsername(): Promise<string | undefined> {
   }
 
   try {
-    const data = JSON.parse(Buffer.from(payload, "base64url").toString());
-    return typeof data.username === "string" ? data.username : undefined;
+    return JSON.parse(Buffer.from(payload, "base64url").toString());
   } catch {
     return undefined;
   }
+}
+
+export async function getUsername(): Promise<string | undefined> {
+  const data = await readTokenPayload();
+  return typeof data?.username === "string" ? data.username : undefined;
+}
+
+export async function getSessionEndsAt(): Promise<number | undefined> {
+  const data = await readTokenPayload();
+  return typeof data?.exp === "number" ? data.exp * 1000 : undefined;
 }
