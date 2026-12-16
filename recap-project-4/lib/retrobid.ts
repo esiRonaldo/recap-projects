@@ -234,3 +234,72 @@ export async function getMyBids(): Promise<MyBid[] | null> {
 
   return response.json();
 }
+
+export type AuctionChanges = {
+  title: string;
+  description: string;
+};
+
+export type UpdateAuctionResult =
+  | { ok: true; auction: Auction }
+  | { ok: false; status: number; message: string };
+
+export async function updateAuction(
+  id: string,
+  changes: AuctionChanges,
+): Promise<UpdateAuctionResult> {
+  if (!API_URL) {
+    throw new Error("RETROBID_API_URL is missing in .env.local");
+  }
+
+  const token = await getToken();
+  const response = await fetch(`${API_URL}/auctions/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(changes),
+  });
+
+  if (!response.ok) {
+    const body: { message?: string | string[] } = await response
+      .json()
+      .catch(() => ({}));
+    const message = Array.isArray(body.message)
+      ? body.message.join(", ")
+      : (body.message ?? `RetroBid answered ${response.status}`);
+    return { ok: false, status: response.status, message };
+  }
+
+  const auction: Auction = await response.json();
+  return { ok: true, auction };
+}
+
+export type DeleteAuctionResult =
+  | { ok: true }
+  | { ok: false; status: number; message: string };
+
+export async function deleteAuction(id: string): Promise<DeleteAuctionResult> {
+  if (!API_URL) {
+    throw new Error("RETROBID_API_URL is missing in .env.local");
+  }
+
+  const token = await getToken();
+  const response = await fetch(`${API_URL}/auctions/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  if (!response.ok) {
+    const body: { message?: string | string[] } = await response
+      .json()
+      .catch(() => ({}));
+    const message = Array.isArray(body.message)
+      ? body.message.join(", ")
+      : (body.message ?? `RetroBid answered ${response.status}`);
+    return { ok: false, status: response.status, message };
+  }
+
+  return { ok: true };
+}
