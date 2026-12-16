@@ -54,7 +54,7 @@ export function RegisterForm() {
         />
         <p className="text-sm text-muted-foreground">At least 15 characters.</p>
       </div>
-      {state.error && <p className="text-sm text-destructive">{state.error}</p>}
+      {state.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
       <Button type="submit" disabled={isPending}>
         {isPending ? "Signing up…" : "Sign up"}
       </Button>

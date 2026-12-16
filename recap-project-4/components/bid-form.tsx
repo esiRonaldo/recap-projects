@@ -68,10 +68,10 @@ export function BidForm({ auctionId, minimumInCents }: BidFormProps) {
         Minimum bid: {formatPrice(minimumInCents)}
       </p>
       {errors.amount && (
-        <p className="text-sm text-destructive">{errors.amount.message}</p>
+        <p role="alert" className="text-sm text-destructive">{errors.amount.message}</p>
       )}
       {errors.root?.server && (
-        <p className="text-sm text-destructive">{errors.root.server.message}</p>
+        <p role="alert" className="text-sm text-destructive">{errors.root.server.message}</p>
       )}
     </form>
   );

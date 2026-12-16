@@ -60,7 +60,7 @@ export function NewAuctionForm() {
           })}
         />
         {errors.title && (
-          <p className="text-sm text-destructive">{errors.title.message}</p>
+          <p role="alert" className="text-sm text-destructive">{errors.title.message}</p>
         )}
       </div>
 
@@ -79,7 +79,7 @@ export function NewAuctionForm() {
           })}
         />
         {errors.description && (
-          <p className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-destructive">
             {errors.description.message}
           </p>
         )}
@@ -105,7 +105,7 @@ export function NewAuctionForm() {
           })}
         />
         {errors.startingPrice && (
-          <p className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-destructive">
             {errors.startingPrice.message}
           </p>
         )}
@@ -125,12 +125,12 @@ export function NewAuctionForm() {
           Leave it empty and the auction runs for three days.
         </p>
         {errors.endsAt && (
-          <p className="text-sm text-destructive">{errors.endsAt.message}</p>
+          <p role="alert" className="text-sm text-destructive">{errors.endsAt.message}</p>
         )}
       </div>
 
       {errors.root?.server && (
-        <p className="text-sm text-destructive">{errors.root.server.message}</p>
+        <p role="alert" className="text-sm text-destructive">{errors.root.server.message}</p>
       )}
       <Button type="submit">List item</Button>
     </form>

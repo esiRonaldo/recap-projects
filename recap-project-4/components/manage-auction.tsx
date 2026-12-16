@@ -70,7 +70,7 @@ export function ManageAuction({
             })}
           />
           {errors.title && (
-            <p className="text-sm text-destructive">{errors.title.message}</p>
+            <p role="alert" className="text-sm text-destructive">{errors.title.message}</p>
           )}
         </div>
 
@@ -88,14 +88,14 @@ export function ManageAuction({
             })}
           />
           {errors.description && (
-            <p className="text-sm text-destructive">
+            <p role="alert" className="text-sm text-destructive">
               {errors.description.message}
             </p>
           )}
         </div>
 
         {errors.root?.server && (
-          <p className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-destructive">
             {errors.root.server.message}
           </p>
         )}

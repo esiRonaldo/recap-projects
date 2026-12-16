@@ -1,7 +1,13 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getToken } from "@/lib/session";
 import { LoginForm } from "@/components/login-form";
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  if (await getToken()) {
+    redirect("/");
+  }
+
   return (
     <main className="mx-auto w-full max-w-sm p-8">
       <h1 className="text-2xl font-bold">Sign in</h1>

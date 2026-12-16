@@ -1,7 +1,13 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getToken } from "@/lib/session";
 import { RegisterForm } from "@/components/register-form";
 
-export default function RegisterPage() {
+export default async function RegisterPage() {
+  if (await getToken()) {
+    redirect("/");
+  }
+
   return (
     <main className="mx-auto w-full max-w-sm p-8">
       <h1 className="text-2xl font-bold">Sign up</h1>
