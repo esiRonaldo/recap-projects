@@ -136,7 +136,7 @@ export async function createAuction(
   }
 
   const token = await getToken();
-  const response = await fetch(`${API_URL}/auctions`, {
+  const response = await fetch(`${API_URL}/auctions`, {//TODO: refactor return type of response
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -157,4 +157,43 @@ export async function createAuction(
 
   const auction: Auction = await response.json();
   return { ok: true, auction };
+}
+
+export type PlaceBidResult =
+  | { ok: true; bid: Bid }
+  | { ok: false; status: number; message: string };
+
+export async function placeBid(
+  auctionId: string,
+  amountInCents: number,
+): Promise<PlaceBidResult> {
+  if (!API_URL) {
+    throw new Error("RETROBID_API_URL is missing in .env.local");
+  }
+
+  const token = await getToken();
+  const response = await fetch(
+    `${API_URL}/auctions/${encodeURIComponent(auctionId)}/bids`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ amountInCents }),
+    },
+  );
+
+  if (!response.ok) {
+    const body: { message?: string | string[] } = await response
+      .json()
+      .catch(() => ({}));
+    const message = Array.isArray(body.message)
+      ? body.message.join(", ")
+      : (body.message ?? `RetroBid answered ${response.status}`);
+    return { ok: false, status: response.status, message };
+  }
+
+  const bid: Bid = await response.json();
+  return { ok: true, bid };
 }
