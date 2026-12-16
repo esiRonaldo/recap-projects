@@ -41,12 +41,16 @@ The API runs on `http://localhost:4000`. Port 4000 keeps port 3000 free for Retr
 
 ## Scripts
 
-| Command             | Description                                                                       |
-| ------------------- | --------------------------------------------------------------------------------- |
-| `npm run start:dev` | Start in watch mode                                                               |
-| `npm run check`     | Type-check without building                                                       |
-| `npm test`          | Run unit tests                                                                    |
-| `npm run test:e2e`  | Run end-to-end tests against an in-memory database (needs `JWT_SECRET` in `.env`) |
+| Command              | Description                                                                       |
+| -------------------- | --------------------------------------------------------------------------------- |
+| `npm run start:dev`  | Start in watch mode                                                               |
+| `npm run build`      | Compile to `dist/`                                                                |
+| `npm run start:prod` | Run the compiled app from `dist/`                                                 |
+| `npm run check`      | Type-check without building                                                       |
+| `npm run lint`       | Lint with oxlint                                                                  |
+| `npm test`           | Run unit tests                                                                    |
+| `npm run test:cov`   | Run unit tests with a coverage report                                             |
+| `npm run test:e2e`   | Run end-to-end tests against an in-memory database (needs `JWT_SECRET` in `.env`) |
 
 ## Routes
 
