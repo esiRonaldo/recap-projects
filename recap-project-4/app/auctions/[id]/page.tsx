@@ -5,6 +5,7 @@ import { formatDate, formatPrice } from "@/lib/format";
 import { getUsername } from "@/lib/session";
 import { Countdown } from "@/components/countdown";
 import { BidForm } from "@/components/bid-form";
+import { ManageAuction } from "@/components/manage-auction";
 import {
   Table,
   TableBody,
@@ -81,6 +82,13 @@ export default async function AuctionPage({ params }: AuctionPageProps) {
       )}
       {isAuctionOpen && username && !isSeller && (
         <BidForm auctionId={auction.id} minimumInCents={minimumInCents} />
+      )}
+      {isSeller && auction.bidCount === 0 && (
+        <ManageAuction
+          auctionId={auction.id}
+          title={auction.title}
+          description={auction.description}
+        />
       )}
 
       <h2 className="mt-8 mb-2 text-lg font-semibold">Bids</h2>
