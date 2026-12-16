@@ -1,18 +1,18 @@
 const priceFormat = new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "EUR",
+  style: "currency",
+  currency: "EUR",
 });
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'Europe/Berlin',//TODO: do we need it?
+const dateFormat = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Europe/Berlin", // the server may run in UTC
 });
 
 export function formatPrice(cents: number): string {
-    return priceFormat.format(cents / 100);
+  return priceFormat.format(cents / 100);
 }
 
 export function formatDate(isoDate: string): string {
-    return dateFormat.format(new Date(isoDate));
+  return dateFormat.format(new Date(isoDate));
 }
