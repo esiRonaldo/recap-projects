@@ -197,3 +197,33 @@ export async function placeBid(
   const bid: Bid = await response.json();
   return { ok: true, bid };
 }
+
+export type MyBidStatus = "leading" | "outbid" | "won" | "lost";
+
+export type MyBid = {
+  auctionId: string;
+  title: string;
+  myHighestBidInCents: number;
+  currentPriceInCents: number;
+  endsAt: string;
+  status: MyBidStatus;
+};
+
+export async function getMyBids(): Promise<MyBid[] | null> {
+  if (!API_URL) {
+    throw new Error("RETROBID_API_URL is missing in .env.local");
+  }
+
+  const token = await getToken();
+  const response = await fetch(`${API_URL}/me/bids`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (response.status === 401) {
+    return null;
+  }
+  if (!response.ok) {
+    throw new Error(`RetroBid answered ${response.status}`);
+  }
+
+  return response.json();
+}

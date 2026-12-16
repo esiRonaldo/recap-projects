@@ -43,6 +43,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                 >
                   List an item
                 </Link>
+                <Link
+                  href="/my-bids"
+                  className={buttonVariants({ variant: "ghost" })}
+                >
+                  My bids
+                </Link>
                 <span className="text-sm text-muted-foreground">{username}</span>
                 <form action={signOut}>
                   <Button type="submit" variant="outline">
