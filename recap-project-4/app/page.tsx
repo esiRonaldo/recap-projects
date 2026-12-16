@@ -1,3 +1,4 @@
+import Form from "next/form";
 import Link from "next/link";
 import { getAuctions, type AuctionStatus } from "@/lib/retrobid";
 import { formatDate, formatPrice } from "@/lib/format";
@@ -8,7 +9,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 type HomeProps = {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -17,14 +20,22 @@ type HomeProps = {
 export default async function Home({ searchParams }: HomeProps) {
   const params = await searchParams;
   const status: AuctionStatus = params.status === "closed" ? "closed" : "open";
-  const auctions = await getAuctions(status);
+  const maxPrice =
+    typeof params.maxPrice === "string" &&
+    /^\d+(\.\d{1,2})?$/.test(params.maxPrice)
+      ? params.maxPrice
+      : undefined;
+  const maxPriceInCents =
+    maxPrice === undefined ? undefined : Math.round(Number(maxPrice) * 100);
+  const auctions = await getAuctions(status, maxPriceInCents);
+  const priceQuery = maxPrice === undefined ? "" : `maxPrice=${maxPrice}`;
 
   return (
     <main className="mx-auto max-w-3xl p-8">
       <h1 className="mb-6 text-2xl font-bold">RetroBid</h1>
       <nav className="mb-6 flex gap-2">
         <Link
-          href="/"
+          href={priceQuery ? `/?${priceQuery}` : "/"}
           className={buttonVariants({
             variant: status === "open" ? "default" : "outline",
           })}
@@ -32,7 +43,7 @@ export default async function Home({ searchParams }: HomeProps) {
           Open
         </Link>
         <Link
-          href="/?status=closed"
+          href={`/?status=closed${priceQuery ? `&${priceQuery}` : ""}`}
           className={buttonVariants({
             variant: status === "closed" ? "default" : "outline",
           })}
@@ -41,15 +52,47 @@ export default async function Home({ searchParams }: HomeProps) {
         </Link>
       </nav>
 
+      <Form action="/" className="mb-6 flex items-end gap-2">
+        {status === "closed" && (
+          <input type="hidden" name="status" value="closed" />
+        )}
+        <div className="grid gap-2">
+          <Label htmlFor="maxPrice">Max price in euros</Label>
+          <Input
+            key={maxPrice ?? ""}
+            id="maxPrice"
+            name="maxPrice"
+            type="number"
+            min="0"
+            step="0.01"
+            defaultValue={maxPrice}
+            className="w-40"
+          />
+        </div>
+        <Button type="submit" variant="outline">
+          Filter
+        </Button>
+        {maxPrice !== undefined && (
+          <Link
+            href={status === "closed" ? "/?status=closed" : "/"}
+            className={buttonVariants({ variant: "ghost" })}
+          >
+            Clear
+          </Link>
+        )}
+      </Form>
+
       <p className="mb-4">
         {auctions.length} auctions {status === "open" ? "are open right now" : "have ended"}
       </p>
 
       {auctions.length === 0 ? (
         <p className="text-muted-foreground">
-          {status === "open"
-            ? "No auctions are open right now."
-            : "No auctions have ended yet."}
+          {maxPriceInCents !== undefined
+            ? `No auctions at or below ${formatPrice(maxPriceInCents)}.`
+            : status === "open"
+              ? "No auctions are open right now."
+              : "No auctions have ended yet."}
         </p>
       ) : (
         <ul className="grid gap-4">

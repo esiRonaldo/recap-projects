@@ -19,12 +19,19 @@ export type Auction = {
   winner: string | null;
 };
 
-export async function getAuctions(status: AuctionStatus): Promise<Auction[]> {
+export async function getAuctions(
+  status: AuctionStatus,
+  maxPriceInCents?: number,
+): Promise<Auction[]> {
   if (!API_URL) {
     throw new Error("RETROBID_API_URL is missing in .env.local");
   }
 //TODO: how many error check in defensive programming?
-  const response = await fetch(`${API_URL}/auctions?status=${status}`);
+  const query = new URLSearchParams({ status });
+  if (maxPriceInCents !== undefined) {
+    query.set("maxPriceInCents", String(maxPriceInCents));
+  }
+  const response = await fetch(`${API_URL}/auctions?${query}`);
   if (!response.ok) {
     throw new Error(`RetroBid answered ${response.status}`);
   }
