@@ -214,6 +214,17 @@ export class AuctionsService {
         status,
       });
     }
+
+    result.sort((a, b) => {
+      const aOpen = a.status === 'leading' || a.status === 'outbid';
+      const bOpen = b.status === 'leading' || b.status === 'outbid';
+      if (aOpen !== bOpen) {
+        return aOpen ? -1 : 1;
+      }
+      return aOpen
+        ? a.endsAt.getTime() - b.endsAt.getTime()
+        : b.endsAt.getTime() - a.endsAt.getTime();
+    });
     return result;
   }
 

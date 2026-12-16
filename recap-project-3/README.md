@@ -73,7 +73,7 @@ The first bid must reach the starting price, and every further bid must be highe
 
 Only the seller can change or withdraw an auction, and only before the first bid. `PATCH /auctions/:id` accepts `title`, `description` or both; any other field answers 400. `DELETE /auctions/:id` answers 204. Anyone but the seller gets 403, an auction with bids 409, and an unknown auction 404.
 
-Every auction shows `winner`: the username of the highest bidder once the auction has ended, otherwise `null`. An ended auction without bids has no winner. `GET /me/bids` lists every auction the logged-in user has bid on, once each, with the auction's `auctionId`, `title`, `currentPriceInCents` and `endsAt`, the user's highest bid as `myHighestBidInCents`, and `status`: `"leading"` or `"outbid"` while the auction is open, `"won"` or `"lost"` after it ended. Without a token it answers 401.
+Every auction shows `winner`: the username of the highest bidder once the auction has ended, otherwise `null`. An ended auction without bids has no winner. `GET /me/bids` lists every auction the logged-in user has bid on, once each, with the auction's `auctionId`, `title`, `currentPriceInCents` and `endsAt`, the user's highest bid as `myHighestBidInCents`, and `status`: `"leading"` or `"outbid"` while the auction is open, `"won"` or `"lost"` after it ended. Open auctions come first, ending soonest first, then ended auctions, most recently ended first. Without a token it answers 401.
 
 ## Request lifecycle
 
