@@ -4,6 +4,7 @@ import { getAuction, getBids } from "@/lib/retrobid";
 import { formatDate, formatPrice } from "@/lib/format";
 import { getUsername } from "@/lib/session";
 import { Countdown } from "@/components/countdown";
+import { LiveStats } from "@/components/live-stats";
 import { BidForm } from "@/components/bid-form";
 import { ManageAuction } from "@/components/manage-auction";
 import {
@@ -26,8 +27,6 @@ export default async function AuctionPage({ params }: AuctionPageProps) {
     notFound();
   }
   const bids = await getBids(auction.id);
-  console.log('auction')
-  console.log(auction)
   const username = await getUsername();
   const isAuctionOpen = auction.status === "open";
   const isSeller = username === auction.seller.username;
@@ -49,10 +48,15 @@ export default async function AuctionPage({ params }: AuctionPageProps) {
       <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
         <dt className="text-muted-foreground">Starting price</dt>
         <dd>{formatPrice(auction.startingPriceInCents)}</dd>
-        <dt className="text-muted-foreground">Current price</dt>
-        <dd className="font-semibold">
-          {formatPrice(auction.currentPriceInCents)}
-        </dd>
+        <LiveStats
+          key={`${auction.currentPriceInCents}-${auction.bidCount}`}
+          auctionId={auction.id}
+          initialStats={{
+            currentPriceInCents: auction.currentPriceInCents,
+            bidCount: auction.bidCount,
+          }}
+          live={isAuctionOpen}
+        />
         <dt className="text-muted-foreground">
           {auction.status === "open" ? "Ends" : "Ended"}
         </dt>
