@@ -32,55 +32,72 @@ export default async function Home({ searchParams }: HomeProps) {
 
   return (
     <main className="mx-auto max-w-3xl p-8">
-      <h1 className="mb-6 text-2xl font-bold">RetroBid</h1>
-      <nav className="mb-6 flex gap-2">
-        <Link
-          href={priceQuery ? `/?${priceQuery}` : "/"}
-          className={buttonVariants({
-            variant: status === "open" ? "default" : "outline",
-          })}
+      <div className="mb-8 text-center">
+        <h1 className="retro-shadow text-7xl text-primary">RetroBid</h1>
+        <p className="ribbon mt-2 inline-block bg-secondary px-8 py-1 font-heading text-lg tracking-widest text-secondary-foreground">
+          Auctions for retro hardware
+        </p>
+        <p aria-hidden="true" className="mt-2 text-muted-foreground">
+          • ✕ •
+        </p>
+      </div>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <nav
+          aria-label="Auction status"
+          className="inline-flex rounded-lg border bg-card p-0.5"
         >
-          Open
-        </Link>
-        <Link
-          href={`/?status=closed${priceQuery ? `&${priceQuery}` : ""}`}
-          className={buttonVariants({
-            variant: status === "closed" ? "default" : "outline",
-          })}
-        >
-          Ended
-        </Link>
-      </nav>
-
-      <Form action="/" className="mb-6 flex items-end gap-2">
-        {status === "closed" && (
-          <input type="hidden" name="status" value="closed" />
-        )}
-        <div className="grid gap-2">
-          <Label htmlFor="maxPrice">Max price in euros</Label>
-          <Input
-            key={maxPrice ?? ""}
-            id="maxPrice"
-            name="maxPrice"
-            type="number"
-            min="0"
-            step="0.01"
-            defaultValue={maxPrice}
-            className="w-40"
-          />
-        </div>
-        <Button type="submit" variant="outline">
-          Filter
-        </Button>
-        {maxPrice !== undefined && (
           <Link
-            href={status === "closed" ? "/?status=closed" : "/"}
-            className={buttonVariants({ variant: "ghost" })}
+            href={priceQuery ? `/?${priceQuery}` : "/"}
+            aria-current={status === "open" ? "page" : undefined}
+            className={buttonVariants({
+              variant: status === "open" ? "default" : "ghost",
+              size: "sm",
+            })}
           >
-            Clear
+            Open
           </Link>
-        )}
-      </Form>
+          <Link
+            href={`/?status=closed${priceQuery ? `&${priceQuery}` : ""}`}
+            aria-current={status === "closed" ? "page" : undefined}
+            className={buttonVariants({
+              variant: status === "closed" ? "default" : "ghost",
+              size: "sm",
+            })}
+          >
+            Ended
+          </Link>
+        </nav>
+
+        <Form action="/" className="flex items-end gap-2">
+          {status === "closed" && (
+            <input type="hidden" name="status" value="closed" />
+          )}
+          <div className="grid gap-2">
+            <Label htmlFor="maxPrice">Max price in euros</Label>
+            <Input
+              key={maxPrice ?? ""}
+              id="maxPrice"
+              name="maxPrice"
+              type="number"
+              min="0"
+              step="0.01"
+              defaultValue={maxPrice}
+              className="w-40"
+            />
+          </div>
+          <Button type="submit" variant="outline">
+            Filter
+          </Button>
+          {maxPrice !== undefined && (
+            <Link
+              href={status === "closed" ? "/?status=closed" : "/"}
+              className={buttonVariants({ variant: "ghost" })}
+            >
+              Clear
+            </Link>
+          )}
+        </Form>
+      </div>
 
       <p className="mb-4">
         {auctions.length} auctions {status === "open" ? "are open right now" : "have ended"}
@@ -100,7 +117,7 @@ export default async function Home({ searchParams }: HomeProps) {
             <li key={auction.id}>
               <Card>
                 <CardHeader>
-                  <CardTitle>
+                  <CardTitle className="text-2xl">
                     <Link
                       href={`/auctions/${auction.id}`}
                       className="hover:underline"

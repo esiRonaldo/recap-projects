@@ -25,7 +25,7 @@ export function SessionTimer({ endsAt }: { endsAt: number }) {
   return (
     <span
       suppressHydrationWarning
-      className="text-sm text-muted-foreground tabular-nums"
+      className="text-xs tabular-nums opacity-80"
     >
       Session {formatRemaining(remaining)}
     </span>
