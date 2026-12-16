@@ -29,13 +29,13 @@ Start the server:
 npm run start:dev
 ```
 
-The API runs on `http://localhost:3000`. The SQLite file is created at `DATABASE_PATH` on the first start.
+The API runs on `http://localhost:4000`. Port 4000 keeps port 3000 free for RetroBid Web (`recap-project-4`), which calls the API on port 4000. The SQLite file is created at `DATABASE_PATH` on the first start.
 
 ## Environment variables
 
 | Name            | Example            | Description                       |
 | --------------- | ------------------ | --------------------------------- |
-| `PORT`          | `3000`             | HTTP port                         |
+| `PORT`          | `4000`             | HTTP port                         |
 | `DATABASE_PATH` | `data/demo.sqlite` | Path of the SQLite file           |
 | `JWT_SECRET`    | –                  | Secret used to sign access tokens |
 
@@ -73,7 +73,7 @@ The first bid must reach the starting price, and every further bid must be highe
 
 Only the seller can change or withdraw an auction, and only before the first bid. `PATCH /auctions/:id` accepts `title`, `description` or both; any other field answers 400. `DELETE /auctions/:id` answers 204. Anyone but the seller gets 403, an auction with bids 409, and an unknown auction 404.
 
-Every auction shows `winner`: the username of the highest bidder once the auction has ended, otherwise `null`. An ended auction without bids has no winner. `GET /me/bids` lists every auction the logged-in user has bid on, once each, with the auction's `auctionId` and `title`, the user's highest bid as `myHighestBidInCents`, and `status`: `"leading"` or `"outbid"` while the auction is open, `"won"` or `"lost"` after it ended. Without a token it answers 401.
+Every auction shows `winner`: the username of the highest bidder once the auction has ended, otherwise `null`. An ended auction without bids has no winner. `GET /me/bids` lists every auction the logged-in user has bid on, once each, with the auction's `auctionId`, `title`, `currentPriceInCents` and `endsAt`, the user's highest bid as `myHighestBidInCents`, and `status`: `"leading"` or `"outbid"` while the auction is open, `"won"` or `"lost"` after it ended. Without a token it answers 401.
 
 ## Request lifecycle
 

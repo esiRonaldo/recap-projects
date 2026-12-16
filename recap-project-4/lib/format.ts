@@ -6,7 +6,7 @@ const priceFormat = new Intl.NumberFormat("en-US", {
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
     dateStyle: 'medium',
     timeStyle: 'short',
-    timeZone: 'Europe/Berlin',
+    timeZone: 'Europe/Berlin',//TODO: do we need it?
 });
 
 export function formatPrice(cents: number): string {

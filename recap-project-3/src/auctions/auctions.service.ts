@@ -209,6 +209,8 @@ export class AuctionsService {
         auctionId: bid.auction.id,
         title: bid.auction.title,
         myHighestBidInCents: bid.amountInCents,
+        currentPriceInCents: bid.auction.currentPriceInCents,
+        endsAt: bid.auction.endsAt,
         status,
       });
     }

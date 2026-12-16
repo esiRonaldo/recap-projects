@@ -30,8 +30,6 @@ export function BidForm({ auctionId, minimumInCents }: BidFormProps) {
       auctionId,
       Math.round(Number(values.amount) * 100),
     );
-    console.log('result')
-    console.log(result)
     if (result.ok) {
       reset();
       return;
