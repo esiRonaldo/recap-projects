@@ -1,35 +1,43 @@
 "use client";
 
-import { useState } from "react";
+import { useActionState } from "react";
 import { signUp } from "@/lib/auth-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export function RegisterForm() {
-  const [error, setError] = useState<string | null>(null);
+type FormState = { error: string | null; username: string };
 
-  async function handleSubmit(formData: FormData) {
-    const username = String(formData.get("username"));
-    const password = String(formData.get("password"));
+async function submit(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const username = String(formData.get("username"));
+  const password = String(formData.get("password"));
 
-    if (password.length < 15) {
-      setError("The password needs at least 15 characters.");
-      return;
-    }
-
-    const result = await signUp({ username, password });
-    setError(result.error);
+  if (password.length < 15) {
+    return { error: "The password needs at least 15 characters.", username };
   }
 
+  const result = await signUp({ username, password });
+  return { error: result.error, username };
+}
+
+export function RegisterForm() {
+  const [state, formAction, isPending] = useActionState(submit, {
+    error: null,
+    username: "",
+  });
+
   return (
-    <form action={handleSubmit} className="mt-6 flex flex-col gap-4">
+    <form action={formAction} className="mt-6 flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <Label htmlFor="username">Username</Label>
         <Input
           id="username"
           name="username"
           autoComplete="username"
+          defaultValue={state.username}
           maxLength={40}
           required
         />
@@ -46,8 +54,10 @@ export function RegisterForm() {
         />
         <p className="text-sm text-muted-foreground">At least 15 characters.</p>
       </div>
-      {error && <p className="text-sm text-destructive">{error}</p>}
-      <Button type="submit">Sign up</Button>
+      {state.error && <p className="text-sm text-destructive">{state.error}</p>}
+      <Button type="submit" disabled={isPending}>
+        {isPending ? "Signing up…" : "Sign up"}
+      </Button>
     </form>
   );
 }
