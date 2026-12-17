@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getToken } from "@/lib/session";
 import { RegisterForm } from "@/components/register-form";
+
+export const metadata: Metadata = { title: "Sign up" };
 
 export default async function RegisterPage() {
   if (await getToken()) {

@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getToken } from "@/lib/session";
 import { NewAuctionForm } from "@/components/new-auction-form";
+
+export const metadata: Metadata = { title: "List an item" };
 
 export default async function NewAuctionPage() {
   const token = await getToken();

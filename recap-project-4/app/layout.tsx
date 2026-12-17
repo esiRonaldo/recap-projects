@@ -22,7 +22,7 @@ const bebas = Bebas_Neue({
 });
 
 export const metadata: Metadata = {
-  title: "RetroBid",
+  title: { default: "RetroBid", template: "%s · RetroBid" },
   description: "Auctions for retro hardware: browse, bid and list your own items.",
 };
 

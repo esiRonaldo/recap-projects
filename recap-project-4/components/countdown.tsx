@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 type CountdownProps = {
   endsAt: string;
@@ -21,6 +22,7 @@ function formatTimeLeft(milliseconds: number): string {
 }
 
 export function Countdown({ endsAt }: CountdownProps) {
+  const router = useRouter();
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -29,6 +31,14 @@ export function Countdown({ endsAt }: CountdownProps) {
   }, []);
 
   const end = new Date(endsAt).getTime();
+  const hasEnded = now >= end;
+
+  // Reload the server data once the auction ends, so the bid form disappears.
+  useEffect(() => {
+    if (hasEnded) {
+      router.refresh();
+    }
+  }, [hasEnded, router]);
 
   return <span suppressHydrationWarning>{formatTimeLeft(end - now)}</span>;
 }

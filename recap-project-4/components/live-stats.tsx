@@ -23,6 +23,9 @@ export function LiveStats({ auctionId, initialStats, live }: LiveStatsProps) {
     }
 
     const timer = setInterval(async () => {
+      if (document.hidden) {
+        return;
+      }
       try {
         const response = await fetch(`/api/auctions/${auctionId}`);
         if (response.ok) {

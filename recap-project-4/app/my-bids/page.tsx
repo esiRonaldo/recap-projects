@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getMyBids } from "@/lib/retrobid";
@@ -19,6 +20,8 @@ const statusBadges = {
   won: { label: "Won", variant: "secondary" },
   lost: { label: "Lost", variant: "outline" },
 } as const;
+
+export const metadata: Metadata = { title: "My bids" };
 
 export default async function MyBidsPage() {
   const token = await getToken();

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAuction, getBids } from "@/lib/retrobid";
@@ -19,6 +20,14 @@ import {
 type AuctionPageProps = {
   params: Promise<{ id: string }>;
 };
+
+export async function generateMetadata({
+  params,
+}: AuctionPageProps): Promise<Metadata> {
+  const { id } = await params;
+  const auction = await getAuction(id);
+  return { title: auction ? auction.title : "Auction not found" };
+}
 
 export default async function AuctionPage({ params }: AuctionPageProps) {
   const { id } = await params;
